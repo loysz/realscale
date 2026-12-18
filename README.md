@@ -29,7 +29,13 @@ RealScale solves this with a deterministic, linear-light post-processing pipelin
 
 ## Quick Start
 
-### Option A: Zero-Setup Portable Windows Bundle (`dist/RealScale/`)
+### Option A: Download Ready-to-Run Windows `.exe` (Zero Setup)
+
+1. Go to [**Releases**](https://github.com/loysz/realscale/releases/latest) and download **`RealScale-v0.1.0-windows-x86_64-portable.zip`**.
+2. Extract the zip file anywhere (e.g., `Desktop\RealScale`).
+3. Double-click **`realscale.exe`** — the NCNN Vulkan engine and 3 natural-photo models are already bundled inside!
+
+### Option B: Build Portable Bundle from Source (`dist/RealScale/`)
 
 Clone the repository, build the release binaries, and bundle `realscale.exe` (GUI), `realscale-cli.exe` (CLI), `realesrgan-ncnn-vulkan.exe`, and the 3 recommended natural-photo NCNN models automatically:
 
@@ -42,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\bundle-portable.ps1
 
 Then open `dist/RealScale/` and double-click `realscale.exe` — zero manual setup required.
 
-### Option B: Manual / Cross-Platform Setup
+### Option C: Manual / Cross-Platform Setup
 
 Run the helper script on Windows to download `realesrgan-ncnn-vulkan` v0.2.0 into `./bin/` and create `./models/`:
 

@@ -1,0 +1,26 @@
+[package]
+name = "realscale-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Native egui desktop GUI for RealScale photography-grade image upscaler"
+
+[[bin]]
+name = "realscale-gui"
+path = "src/main.rs"
+
+[features]
+default = []
+onnx = ["realscale-core/onnx"]
+
+[dependencies]
+realscale-core = { path = "../realscale-core" }
+eframe.workspace = true
+image.workspace = true
+crossbeam-channel.workspace = true
+rfd.workspace = true
+directories.workspace = true
+serde.workspace = true
+toml.workspace = true
+walkdir.workspace = true

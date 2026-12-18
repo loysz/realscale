@@ -1,0 +1,24 @@
+[package]
+name = "realscale-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Core upscaling engine, NCNN/ONNX backends, and anti-AI-slop linear-space post-processing pipeline"
+
+[features]
+default = []
+onnx = ["dep:ort", "dep:ndarray"]
+
+[dependencies]
+image.workspace = true
+fast_image_resize.workspace = true
+img-parts.workspace = true
+rayon.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+tempfile.workspace = true
+which.workspace = true
+walkdir.workspace = true
+ort = { workspace = true, optional = true }
+ndarray = { workspace = true, optional = true }

@@ -1,0 +1,12 @@
+/target
+/dist
+/bin
+/models
+/output
+realscale_prefs.toml
+*.log
+*.exe
+*.dll
+*.param
+*.bin
+*.onnx

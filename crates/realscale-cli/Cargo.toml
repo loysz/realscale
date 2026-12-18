@@ -1,0 +1,23 @@
+[package]
+name = "realscale-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "CLI for RealScale photography-grade image upscaler"
+
+[[bin]]
+name = "realscale-cli"
+path = "src/main.rs"
+
+[features]
+default = []
+onnx = ["realscale-core/onnx"]
+
+[dependencies]
+realscale-core = { path = "../realscale-core" }
+clap.workspace = true
+indicatif.workspace = true
+anyhow.workspace = true
+walkdir.workspace = true
+image.workspace = true

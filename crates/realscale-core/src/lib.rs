@@ -13,7 +13,7 @@ pub use backend::{
 pub use backend::OnnxBackend;
 pub use config::{
     BackendKind, ExportConfig, InferenceConfig, OnnxProvider, OutputFormat, PostProcessConfig,
-    ResizeFilter,
+    PostProcessPreset, ResizeFilter,
 };
 pub use error::{RealscaleError, Result};
 pub use metadata::{ImageMetadata, extract_metadata, has_transparency, save_image_with_metadata};
@@ -226,5 +226,21 @@ mod tests {
     fn test_default_models_dir_ends_with_models() {
         let dir = default_models_dir();
         assert_eq!(dir.file_name().and_then(|n| n.to_str()), Some("models"));
+    }
+
+    #[test]
+    fn test_post_process_presets() {
+        for preset in PostProcessPreset::ALL {
+            let cfg = preset.to_config(Some(2.0));
+            assert_eq!(cfg.outscale, Some(2.0));
+            assert!(preset.matches(
+                cfg.realism_blend,
+                cfg.film_grain,
+                cfg.unsharp_amount,
+                cfg.classic_filter
+            ));
+        }
+        assert!(PostProcessPreset::NaturalPhoto.matches(75.0, 1.5, 0.0, ResizeFilter::Lanczos3));
+        assert!(!PostProcessPreset::NaturalPhoto.matches(60.0, 2.2, 0.0, ResizeFilter::Mitchell));
     }
 }

@@ -126,6 +126,91 @@ impl Default for InferenceConfig {
     }
 }
 
+/// One-click photography presets for the Anti-AI-Slop post-processing pipeline.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum PostProcessPreset {
+    /// Balanced natural photography (75% AI, 1.5% grain, Lanczos3).
+    NaturalPhoto,
+    /// Preserves skin pores & film texture (60% AI, 2.2% grain, Mitchell).
+    SoftPortrait,
+    /// Crisp edges for architecture, products & landscapes (85% AI, 0.8% grain, 20% sharpen, Lanczos3).
+    CrispDetail,
+    /// Pure neural output without classic blend or grain (100% AI, 0% grain).
+    CleanAi,
+}
+
+impl PostProcessPreset {
+    pub const ALL: [Self; 4] = [
+        Self::NaturalPhoto,
+        Self::SoftPortrait,
+        Self::CrispDetail,
+        Self::CleanAi,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::NaturalPhoto => "Natural Photo",
+            Self::SoftPortrait => "Soft Portrait",
+            Self::CrispDetail => "Crisp Detail",
+            Self::CleanAi => "Clean AI",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::NaturalPhoto => "75% AI / 25% Lanczos3, 1.5% grain — everyday natural photography",
+            Self::SoftPortrait => "60% AI / 40% Mitchell, 2.2% grain — natural skin & analog texture",
+            Self::CrispDetail => "85% AI / 15% Lanczos3, 0.8% grain, 20% sharpen — crisp architecture & products",
+            Self::CleanAi => "100% AI, 0% grain — pure neural output for artwork or comparison",
+        }
+    }
+
+    pub fn to_config(self, outscale: Option<f32>) -> PostProcessConfig {
+        match self {
+            Self::NaturalPhoto => PostProcessConfig {
+                outscale,
+                classic_filter: ResizeFilter::Lanczos3,
+                realism_blend: 75.0,
+                film_grain: 1.5,
+                grain_seed: 42,
+                unsharp_amount: 0.0,
+            },
+            Self::SoftPortrait => PostProcessConfig {
+                outscale,
+                classic_filter: ResizeFilter::Mitchell,
+                realism_blend: 60.0,
+                film_grain: 2.2,
+                grain_seed: 42,
+                unsharp_amount: 0.0,
+            },
+            Self::CrispDetail => PostProcessConfig {
+                outscale,
+                classic_filter: ResizeFilter::Lanczos3,
+                realism_blend: 85.0,
+                film_grain: 0.8,
+                grain_seed: 42,
+                unsharp_amount: 20.0,
+            },
+            Self::CleanAi => PostProcessConfig {
+                outscale,
+                classic_filter: ResizeFilter::Lanczos3,
+                realism_blend: 100.0,
+                film_grain: 0.0,
+                grain_seed: 42,
+                unsharp_amount: 0.0,
+            },
+        }
+    }
+
+    pub fn matches(self, blend: f32, grain: f32, sharpen: f32, filter: ResizeFilter) -> bool {
+        let cfg = self.to_config(None);
+        (blend - cfg.realism_blend).abs() < 0.05
+            && (grain - cfg.film_grain).abs() < 0.05
+            && (sharpen - cfg.unsharp_amount).abs() < 0.05
+            && filter == cfg.classic_filter
+    }
+}
+
 /// Anti-AI-Slop post-processing parameters.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct PostProcessConfig {

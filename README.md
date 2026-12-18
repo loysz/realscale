@@ -31,7 +31,7 @@ RealScale solves this with a deterministic, linear-light post-processing pipelin
 
 ### Option A: Download Ready-to-Run Windows `.exe` (Zero Setup)
 
-1. Go to [**Releases**](https://github.com/loysz/realscale/releases/latest) and download **`RealScale-v0.1.0-windows-x86_64-portable.zip`**.
+1. Go to [**Releases**](https://github.com/loysz/realscale/releases/latest) and download **`RealScale-v0.1.1-windows-x86_64-portable.zip`**.
 2. Extract the zip file anywhere (e.g., `Desktop\RealScale`).
 3. Double-click **`realscale.exe`** — the NCNN Vulkan engine and 3 natural-photo models are already bundled inside!
 
@@ -100,14 +100,25 @@ cargo run --release -p realscale-cli --features onnx -- photo.png --backend onnx
 
 ---
 
+## Built-In Presets (GUI 1-Click & CLI `--preset`)
+
+| Preset | Realism Blend | Film Grain | Sharpen | Filter | Best For |
+| --- | --- | --- | --- | --- | --- |
+| **Natural Photo** (`natural-photo`) | 75% AI | 1.5% | 0% | Lanczos3 | Everyday natural photography |
+| **Soft Portrait** (`soft-portrait`) | 60% AI | 2.2% | 0% | Mitchell | Skin pores & analog film texture |
+| **Crisp Detail** (`crisp-detail`) | 85% AI | 0.8% | 20% | Lanczos3 | Architecture, products & landscapes |
+| **Clean AI** (`clean-ai`) | 100% AI | 0.0% | 0% | Lanczos3 | Artwork, compressed sources & A/B compare |
+
+---
+
 ## CLI Usage Examples
 
 ```powershell
 # List discovered models and check backend status
 realscale-cli list-models
 
-# Single image with 4x model downscaled to 2x, 75% AI / 25% Lanczos3, 1.5% grain
-realscale-cli portrait.jpg -m 4xNomos8kSC --outscale 2.0 --blend 75 --grain 1.5 -f jpeg --quality 95
+# Single image using a built-in preset
+realscale-cli portrait.jpg -m 4xNomos8kSC --preset soft-portrait --outscale 2.0 -f jpeg --quality 95
 
 # Recursive batch directory upscale to 16-bit lossless TIFF
 realscale-cli ./raw_exports -r -m 4xLSDIRCompactC3 --blend 80 --grain 1.0 -f tiff -o ./upscaled_tiff

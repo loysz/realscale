@@ -3,7 +3,7 @@ use clap::{Parser, Subcommand, ValueEnum};
 use indicatif::{ProgressBar, ProgressStyle};
 use realscale_core::{
     BackendKind, ExportConfig, InferenceConfig, ModelFormat, ModelInfo, OnnxProvider,
-    OutputFormat, PostProcessConfig, ProgressCallback, ProgressUpdate, ResizeFilter,
+    OutputFormat, PostProcessPreset, ProgressCallback, ProgressUpdate, ResizeFilter,
     apply_post_process, create_backend, default_models_dir, find_ncnn_binary, is_onnx_compiled,
     prepare_upscale_from_file, resolve_model, save_image_with_metadata, scan_models_dir,
 };
@@ -43,6 +43,25 @@ impl From<CliOnnxProvider> for OnnxProvider {
             CliOnnxProvider::Cuda => OnnxProvider::Cuda,
             CliOnnxProvider::Directml => OnnxProvider::DirectMl,
             CliOnnxProvider::Cpu => OnnxProvider::Cpu,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum CliPreset {
+    NaturalPhoto,
+    SoftPortrait,
+    CrispDetail,
+    CleanAi,
+}
+
+impl From<CliPreset> for PostProcessPreset {
+    fn from(value: CliPreset) -> Self {
+        match value {
+            CliPreset::NaturalPhoto => PostProcessPreset::NaturalPhoto,
+            CliPreset::SoftPortrait => PostProcessPreset::SoftPortrait,
+            CliPreset::CrispDetail => PostProcessPreset::CrispDetail,
+            CliPreset::CleanAi => PostProcessPreset::CleanAi,
         }
     }
 }
@@ -128,21 +147,25 @@ struct Cli {
     #[arg(long, default_value_t = 24, value_name = "PX")]
     overlap: u32,
 
+    /// Anti-AI-Slop post-processing preset (individual flags override preset values)
+    #[arg(long, value_enum)]
+    preset: Option<CliPreset>,
+
     /// Realism Blend: 0 = pure linear Lanczos3, 100 = pure AI (default 75)
-    #[arg(long, default_value_t = 75.0, value_name = "PERCENT")]
-    blend: f32,
+    #[arg(long, value_name = "PERCENT")]
+    blend: Option<f32>,
 
     /// Subtle monochrome luminance-weighted film grain (0.0 - 10.0)
-    #[arg(long, default_value_t = 1.5, value_name = "PERCENT")]
-    grain: f32,
+    #[arg(long, value_name = "PERCENT")]
+    grain: Option<f32>,
 
     /// Optional gentle unsharp mask after blending (0 - 100)
-    #[arg(long, default_value_t = 0.0, value_name = "PERCENT")]
-    sharpen: f32,
+    #[arg(long, value_name = "PERCENT")]
+    sharpen: Option<f32>,
 
     /// Linear-space classic resampling filter
-    #[arg(long, value_enum, default_value_t = CliFilter::Lanczos3)]
-    filter: CliFilter,
+    #[arg(long, value_enum)]
+    filter: Option<CliFilter>,
 
     /// Output file format
     #[arg(short, long, value_enum, default_value_t = CliFormat::Png)]
@@ -366,14 +389,23 @@ fn main() -> Result<()> {
         onnx_provider: cli.onnx_provider.into(),
     };
 
-    let post_cfg = PostProcessConfig {
-        outscale: cli.outscale,
-        classic_filter: cli.filter.into(),
-        realism_blend: cli.blend.clamp(0.0, 100.0),
-        film_grain: cli.grain.clamp(0.0, 10.0),
-        grain_seed: 42,
-        unsharp_amount: cli.sharpen.clamp(0.0, 100.0),
-    };
+    let mut post_cfg = cli
+        .preset
+        .map(Into::into)
+        .unwrap_or(PostProcessPreset::NaturalPhoto)
+        .to_config(cli.outscale);
+    if let Some(blend) = cli.blend {
+        post_cfg.realism_blend = blend.clamp(0.0, 100.0);
+    }
+    if let Some(grain) = cli.grain {
+        post_cfg.film_grain = grain.clamp(0.0, 10.0);
+    }
+    if let Some(sharpen) = cli.sharpen {
+        post_cfg.unsharp_amount = sharpen.clamp(0.0, 100.0);
+    }
+    if let Some(filter) = cli.filter {
+        post_cfg.classic_filter = filter.into();
+    }
 
     let export_cfg = ExportConfig {
         format: out_format,

@@ -5,8 +5,8 @@ use eframe::egui::{self, Color32, ColorImage, CornerRadius, RichText, Stroke, Te
 use image::ImageReader;
 use realscale_core::{
     BackendKind, CancelToken, ExportConfig, InferenceConfig, ModelFormat, ModelInfo, OnnxProvider,
-    OutputFormat, PostProcessConfig, PreparedUpscale, ResizeFilter, find_ncnn_binary,
-    is_onnx_compiled, scan_models_dir,
+    OutputFormat, PostProcessConfig, PostProcessPreset, PreparedUpscale, ResizeFilter,
+    find_ncnn_binary, is_onnx_compiled, scan_models_dir,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -738,6 +738,45 @@ impl eframe::App for RealscaleApp {
                     ui.separator();
 
                     let mut live_dirty = false;
+
+                    ui.label("Quick Presets:");
+                    egui::Grid::new("preset_grid")
+                        .num_columns(2)
+                        .spacing([6.0, 6.0])
+                        .show(ui, |ui| {
+                            for (idx, preset) in PostProcessPreset::ALL.iter().enumerate() {
+                                let is_active = preset.matches(
+                                    self.prefs.realism_blend,
+                                    self.prefs.film_grain,
+                                    self.prefs.unsharp_amount,
+                                    self.prefs.classic_filter,
+                                );
+                                let mut btn = egui::Button::new(preset.label())
+                                    .min_size(egui::vec2(126.0, 26.0));
+                                if is_active {
+                                    btn = btn.fill(Color32::from_rgb(56, 112, 204));
+                                }
+                                if ui
+                                    .add(btn)
+                                    .on_hover_text(preset.description())
+                                    .clicked()
+                                {
+                                    let cfg = preset.to_config(None);
+                                    self.prefs.realism_blend = cfg.realism_blend;
+                                    self.prefs.film_grain = cfg.film_grain;
+                                    self.prefs.unsharp_amount = cfg.unsharp_amount;
+                                    self.prefs.classic_filter = cfg.classic_filter;
+                                    live_dirty = true;
+                                    self.prefs_dirty = true;
+                                    self.status_banner =
+                                        format!("Applied preset: {}", preset.label());
+                                }
+                                if idx % 2 == 1 {
+                                    ui.end_row();
+                                }
+                            }
+                        });
+                    ui.add_space(6.0);
 
                     ui.label("Realism Blend (0% Lanczos3 <-> 100% AI)");
                     if ui
